@@ -1,17 +1,9 @@
-"use client";
+import type { Metadata } from "next";
+import { AdminOnly } from "@/admin/AdminOnly";
+import { WidgetEditor } from "@/admin/WidgetEditor";
 
-import WidgetSettings from "@/components/dashboard/WidgetSettings";
+export const metadata: Metadata = { title: "Widget" };
 
-export default function WidgetPage() {
-  return (
-    <div className="h-full p-6">
-      <h1 className="text-2xl font-bold">Widget Settings</h1>
-      <p className="text-white/70 mt-1">
-        Configure color, position, and copy your embed snippet.
-      </p>
-      <div className="mt-6">
-        <WidgetSettings />
-      </div>
-    </div>
-  );
+export default function Page() {
+  return <AdminOnly><WidgetEditor /></AdminOnly>;
 }

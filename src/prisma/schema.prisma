@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  output   = "./generated"
 }
 
 datasource db {
@@ -11,6 +10,7 @@ datasource db {
 
 enum Role {
   OWNER
+  ADMIN
   AGENT
 }
 
@@ -19,40 +19,165 @@ enum SenderType {
   VISITOR
 }
 
+/// MESSAGE is visible to everyone in the chat. NOTE and EVENT are team-only.
+enum MessageKind {
+  MESSAGE
+  NOTE
+  EVENT
+}
+
+enum ConversationStatus {
+  OPEN
+  PENDING
+  RESOLVED
+}
+
 model Company {
-  id            Int            @id @default(autoincrement())
-  uid           String         @unique
-  name          String
-  domain        String
-  apiKey        String         @unique
-  agents        Agent[]
-  conversations Conversation[]
-  createdAt     DateTime       @default(now())
+  id             Int            @id @default(autoincrement())
+  uid            String         @unique
+  name           String
+  /// Original single domain. Kept for older rows; allowedDomains is what is enforced.
+  domain         String
+  allowedDomains String[]       @default([])
+  /// Public site key used in the embed snippet. Not a secret.
+  apiKey         String         @unique
+  widget         Json           @default("{}")
+  officeHours    Json           @default("{}")
+  retentionDays  Int?
+  aiEnabled      Boolean        @default(false)
+  widgetSeenAt   DateTime?
+  widgetSeenHost String?
+  agents         Agent[]
+  conversations  Conversation[]
+  visitors       Visitor[]
+  tags           Tag[]
+  savedReplies   SavedReply[]
+  articles       Article[]
+  webhooks       Webhook[]
+  attachments    Attachment[]
+  authTokens     AuthToken[]
+  createdAt      DateTime       @default(now())
 
   @@map("companies")
 }
 
 model Agent {
-  id        Int      @id @default(autoincrement())
-  uid       String   @unique
-  email     String   @unique
-  password  String
-  role      Role
-  companyId Int
-  company   Company  @relation(fields: [companyId], references: [id])
-  createdAt DateTime @default(now())
+  id          Int            @id @default(autoincrement())
+  uid         String         @unique
+  name        String         @default("")
+  email       String         @unique
+  password    String
+  role        Role
+  companyId   Int
+  company     Company        @relation(fields: [companyId], references: [id])
+  /// Set when access is removed. Their past messages stay attributed.
+  disabledAt  DateTime?
+  away        Boolean        @default(false)
+  emailNotify Boolean        @default(true)
+  lastSeenAt  DateTime?
+  sessions    Session[]
+  authTokens  AuthToken[]
+  messages    Message[]
+  assigned    Conversation[]
+  createdAt   DateTime       @default(now())
 
+  @@index([companyId])
   @@map("agents")
 }
 
-model Conversation {
+/// Dashboard sessions. Only a hash of the cookie value is stored.
+model Session {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  agentId   Int
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([agentId])
+  @@map("sessions")
+}
+
+/// Single-use invite and password-reset links.
+model AuthToken {
   id        Int       @id @default(autoincrement())
   uid       String    @unique
+  tokenHash String    @unique
+  kind      String
+  email     String
+  role      Role?
   companyId Int
-  company   Company   @relation(fields: [companyId], references: [id])
-  messages  Message[]
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  agentId   Int?
+  agent     Agent?    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
   createdAt DateTime  @default(now())
 
+  @@index([companyId, kind])
+  @@map("auth_tokens")
+}
+
+/// A browser that opened the widget. No IP address or user agent is stored.
+model Visitor {
+  id              Int            @id @default(autoincrement())
+  uid             String         @unique
+  companyId       Int
+  company         Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  resumeHash      String         @unique
+  resumeExpiresAt DateTime
+  site            String
+  name            String?
+  email           String?
+  pageUrl         String?
+  pageTitle       String?
+  locale          String?
+  consentAt       DateTime?
+  lastSeenAt      DateTime       @default(now())
+  conversations   Conversation[]
+  attachments     Attachment[]
+  createdAt       DateTime       @default(now())
+
+  @@index([companyId])
+  @@map("visitors")
+}
+
+model Conversation {
+  id                  Int                @id @default(autoincrement())
+  uid                 String             @unique
+  companyId           Int
+  company             Company            @relation(fields: [companyId], references: [id])
+  visitorId           Int?
+  visitor             Visitor?           @relation(fields: [visitorId], references: [id], onDelete: SetNull)
+  status              ConversationStatus @default(OPEN)
+  /// "chat" or "offline"
+  source              String             @default("chat")
+  assigneeId          Int?
+  assignee            Agent?             @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  tags                Tag[]
+  /// Highest message seq handed out. Updated under a row lock, so order is total.
+  lastSeq             Int                @default(0)
+  lastVisitorSeq      Int                @default(0)
+  lastAgentSeq        Int                @default(0)
+  agentReadSeq        Int                @default(0)
+  visitorReadSeq      Int                @default(0)
+  visitorDeliveredSeq Int                @default(0)
+  /// Last agent message already sent to the visitor by email.
+  emailedSeq          Int                @default(0)
+  lastMessageAt       DateTime           @default(now())
+  lastMessageText     String             @default("")
+  firstVisitorAt      DateTime?
+  firstResponseAt     DateTime?
+  resolvedAt          DateTime?
+  rating              Int?
+  ratingComment       String?
+  ratedAt             DateTime?
+  messages            Message[]
+  attachments         Attachment[]
+  createdAt           DateTime           @default(now())
+
+  @@index([companyId, status, lastMessageAt])
+  @@index([visitorId])
   @@map("conversations")
 }
 
@@ -61,9 +186,125 @@ model Message {
   uid            String       @unique
   conversationId Int
   conversation   Conversation @relation(fields: [conversationId], references: [id])
+  /// Position within the conversation, starting at 1.
+  seq            Int
+  /// Chosen by the sender, so a retried send is stored once.
+  clientId       String?
+  kind           MessageKind  @default(MESSAGE)
   senderType     SenderType
+  authorId       Int?
+  author         Agent?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
   content        String
+  attachments    Attachment[]
   createdAt      DateTime     @default(now())
 
+  @@unique([conversationId, seq])
+  @@unique([conversationId, clientId])
   @@map("messages")
+}
+
+model Attachment {
+  id             Int           @id @default(autoincrement())
+  uid            String        @unique
+  companyId      Int
+  company        Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  visitorId      Int?
+  visitor        Visitor?      @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  agentId        Int?
+  conversationId Int?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  messageId      Int?
+  message        Message?      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  name           String
+  mime           String
+  size           Int
+  data           Bytes
+  createdAt      DateTime      @default(now())
+
+  @@index([messageId])
+  @@index([conversationId])
+  @@map("attachments")
+}
+
+model Tag {
+  id            Int            @id @default(autoincrement())
+  uid           String         @unique
+  companyId     Int
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name          String
+  conversations Conversation[]
+
+  @@unique([companyId, name])
+  @@map("tags")
+}
+
+model SavedReply {
+  id        Int      @id @default(autoincrement())
+  uid       String   @unique
+  companyId Int
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  shortcut  String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@unique([companyId, shortcut])
+  @@map("saved_replies")
+}
+
+model Article {
+  id        Int      @id @default(autoincrement())
+  uid       String   @unique
+  companyId Int
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId, published])
+  @@map("articles")
+}
+
+model Webhook {
+  id         Int       @id @default(autoincrement())
+  uid        String    @unique
+  companyId  Int
+  company    Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  url        String
+  secret     String
+  events     String[]
+  enabled    Boolean   @default(true)
+  lastStatus String?
+  lastAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([companyId])
+  @@map("webhooks")
+}
+
+/// Outbox for work that must survive a restart: emails, webhooks, clean-up.
+model Job {
+  id        Int       @id @default(autoincrement())
+  kind      String
+  payload   Json
+  /// At most one waiting job per key, used to group notification emails.
+  dedupeKey String?   @unique
+  runAt     DateTime  @default(now())
+  attempts  Int       @default(0)
+  failedAt  DateTime?
+  lastError String?
+  createdAt DateTime  @default(now())
+
+  @@index([failedAt, runAt])
+  @@map("jobs")
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+  @@map("rate_limits")
 }

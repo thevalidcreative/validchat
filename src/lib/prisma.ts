@@ -1,9 +1,9 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from "@prisma/client";
 
-declare global {
-  // eslint-disable-next-line no-var
-  var prisma: PrismaClient | undefined;
-}
+const store = globalThis as unknown as { __vcPrisma?: PrismaClient };
 
-export const prisma = global.prisma || new PrismaClient();
-if (process.env.NODE_ENV !== 'production') global.prisma = prisma;
+/** One client per process, shared by the Next.js bundle and the socket server. */
+export const prisma = (store.__vcPrisma ??= new PrismaClient());
+
+/** Makes % and _ in a search mean themselves. */
+export const likeText = (text: string) => text.replace(/[\\%_]/g, "\\$&");
