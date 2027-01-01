@@ -1,17 +1,8 @@
-"use client";
+import type { Metadata } from "next";
+import { Profile } from "@/admin/Profile";
 
-import ProfileForm from "@/components/dashboard/ProfileForm";
+export const metadata: Metadata = { title: "Your profile" };
 
-export default function ProfilePage() {
-  return (
-    <div className="h-full p-6">
-      <h1 className="text-2xl font-bold">Profile</h1>
-      <p className="text-white/70 mt-1">
-        Update your name, email, and (mock) password.
-      </p>
-      <div className="mt-6 max-w-2xl">
-        <ProfileForm />
-      </div>
-    </div>
-  );
+export default function Page() {
+  return <Profile />;
 }

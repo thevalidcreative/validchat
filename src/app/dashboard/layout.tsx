@@ -1,24 +1,30 @@
-"use client";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { agentFromCookie } from "@/lib/http";
+import { aiConfigured, emailConfigured } from "@/lib/env";
+import { Shell } from "@/ui/Shell";
 
-import Footer from "@/components/Footer";
-import Header from "@/components/Header";
+export const dynamic = "force-dynamic";
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const auth = await agentFromCookie((await headers()).get("cookie"));
+  if (!auth) redirect("/login");
+  const { agent, company } = auth;
   return (
-    <div>
-      <Header isAuthenticated />
-      <section className="min-h-[calc(100vh-88px)] mt-[88px] text-white bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-[#020617] via-[#071025] to-[#041021]">
-        <div className="mx-auto max-w-7xl px-4 md:px-6 py-6 flex">
-          <main className="flex-1 min-h-[70vh] bg-white/5 border border-white/10 rounded-2xl overflow-y-auto">
-            {children}
-          </main>
-        </div>
-      </section>
-      <Footer />
-    </div>
+    <Shell
+      me={{
+        id: agent.uid,
+        name: agent.name,
+        email: agent.email,
+        role: agent.role,
+        away: agent.away,
+        emailNotify: agent.emailNotify,
+        company: { name: company.name, key: company.apiKey, installed: Boolean(company.widgetSeenAt) },
+        features: { email: emailConfigured(), ai: aiConfigured() && company.aiEnabled },
+      }}
+    >
+      {children}
+    </Shell>
   );
 }
