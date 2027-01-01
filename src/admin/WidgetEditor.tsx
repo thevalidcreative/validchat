@@ -38,7 +38,7 @@ function Install({ s, save, refetch }: { s: Settings; save: Save; refetch: () =>
     <section className="mb-10 grid gap-6 rounded-2xl border border-line bg-card p-5 md:p-7">
       <div>
         <h2 className="text-xl">1. List your website</h2>
-        <p className="mt-1 text-muted">The chat refuses to open anywhere else. Subdomains such as www are included.</p>
+        <p className="mt-1 text-muted">The chat refuses to open anywhere else. The www version is included. Use *.example.com for every subdomain, and localhost for testing.</p>
         {s.allowedDomains.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2">
             {s.allowedDomains.map((d) => (

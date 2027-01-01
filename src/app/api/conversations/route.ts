@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import { likeText, prisma } from "@/lib/prisma";
 import { agentRoute } from "@/lib/http";
 import { conversationDto, conversationInclude } from "@/lib/chat";
 
@@ -12,7 +12,7 @@ export const GET = agentRoute(async ({ agent, companyId, req }) => {
   const search = q.get("q")?.trim().slice(0, 100);
   const before = q.get("before");
   const beforeDate = before ? new Date(before) : null;
-  const has = { contains: search, mode: "insensitive" as const };
+  const has = { contains: likeText(search ?? ""), mode: "insensitive" as const };
   const where: Prisma.ConversationWhereInput = {
     companyId,
     ...(status === "OPEN" || status === "PENDING" || status === "RESOLVED" ? { status } : {}),

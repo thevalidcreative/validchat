@@ -23,6 +23,6 @@ export function toCompanyVisitors(companyId: number, event: string, data: unknow
 export function dropAgent(agentId: number) {
   store.__vcIo?.of("/agent").in(`agent:${agentId}`).disconnectSockets(true);
 }
-export function dropVisitor(visitorId: number) {
-  store.__vcIo?.of("/widget").in(`visitor:${visitorId}`).disconnectSockets(true);
+export function dropVisitors(companyId: number) {
+  store.__vcIo?.of("/widget").in(`company:${companyId}`).disconnectSockets(true);
 }

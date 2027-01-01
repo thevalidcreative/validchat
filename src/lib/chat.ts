@@ -90,9 +90,11 @@ export async function findConversation(companyId: number, uid: string): Promise<
   return found;
 }
 
-/** The visitor's most recent conversation, which is the one the widget shows. */
+const LATEST = [{ lastMessageAt: "desc" }, { id: "desc" }] satisfies Prisma.ConversationOrderByWithRelationInput[];
+
+/** The conversation with the newest message, which is the one the widget shows. */
 export const currentConversation = (visitorId: number) =>
-  prisma.conversation.findFirst({ where: { visitorId }, orderBy: { id: "desc" }, include: conversationInclude });
+  prisma.conversation.findFirst({ where: { visitorId }, orderBy: LATEST, include: conversationInclude });
 
 export async function listMessages(
   conversationId: number,
@@ -127,10 +129,12 @@ type Append = {
 
 /**
  * Adds one message. The row lock serialises writers, so seq has no gaps or
- * duplicates and a client can tell when it has missed something.
+ * duplicates and a client can tell when it has missed something. It is NO KEY
+ * UPDATE because the plain form also blocks other writers' foreign-key checks,
+ * which can deadlock.
  */
 async function append(db: Db, conversationId: number, input: Append): Promise<FullMessage> {
-  await db.$queryRaw`SELECT "id" FROM "conversations" WHERE "id" = ${conversationId} FOR UPDATE`;
+  await db.$queryRaw`SELECT "id" FROM "conversations" WHERE "id" = ${conversationId} FOR NO KEY UPDATE`;
   const conv = await db.conversation.findUniqueOrThrow({ where: { id: conversationId } });
   const seq = conv.lastSeq + 1;
   const kind = input.kind ?? "MESSAGE";
@@ -199,8 +203,9 @@ export async function announce(conversationId: number, message?: FullMessage, op
   const conv = await loadConversation(conversationId);
   const dto = message && messageDto(message);
   toTeam(conv.companyId, "update", { conversation: conversationDto(conv), message: dto });
-  if (conv.visitorId && !opts.teamOnly && (!message || message.kind === "MESSAGE")) {
-    toVisitor(conv.visitorId, "update", { conversation: visitorConversationDto(conv), message: dto });
+  if (conv.visitorId && !opts.teamOnly && message?.kind !== "NOTE") {
+    // An event (closed, reopened) changes the chat's state, but its text is for the team only.
+    toVisitor(conv.visitorId, "update", { conversation: visitorConversationDto(conv), message: message?.kind === "MESSAGE" ? dto : undefined });
   }
   return conv;
 }
@@ -211,7 +216,7 @@ export async function sendVisitorMessage(
 ) {
   const result = await prisma.$transaction(async (db) => {
     // Locking the visitor stops a double send from opening two conversations.
-    const locked = await db.$queryRaw<unknown[]>`SELECT "id" FROM "visitors" WHERE "id" = ${visitor.id} FOR UPDATE`;
+    const locked = await db.$queryRaw<unknown[]>`SELECT "id" FROM "visitors" WHERE "id" = ${visitor.id} FOR NO KEY UPDATE`;
     if (!locked.length) throw new ApiError(401, "This chat session has expired.", "token_expired");
     const existing = await db.message.findFirst({
       where: { clientId: input.clientId, conversation: { visitorId: visitor.id } },
@@ -219,7 +224,7 @@ export async function sendVisitorMessage(
     });
     if (existing) return { message: existing, duplicate: true };
 
-    let conv = input.startNew ? null : await db.conversation.findFirst({ where: { visitorId: visitor.id }, orderBy: { id: "desc" } });
+    let conv = input.startNew ? null : await db.conversation.findFirst({ where: { visitorId: visitor.id }, orderBy: LATEST });
     const created = !conv;
     conv ??= await db.conversation.create({
       data: { uid: randomUUID(), companyId: visitor.companyId, visitorId: visitor.id, source: input.source ?? "chat" },
@@ -246,7 +251,7 @@ export async function sendAgentMessage(
   input: { clientId: string; body: string; files?: string[]; note?: boolean },
 ) {
   const result = await prisma.$transaction(async (db) => {
-    await db.$queryRaw`SELECT "id" FROM "conversations" WHERE "id" = ${conv.id} FOR UPDATE`;
+    await db.$queryRaw`SELECT "id" FROM "conversations" WHERE "id" = ${conv.id} FOR NO KEY UPDATE`;
     const existing = await db.message.findUnique({
       where: { conversationId_clientId: { conversationId: conv.id, clientId: input.clientId } },
       include: messageInclude,
@@ -284,7 +289,7 @@ export async function addEvent(conversationId: number, agentId: number | undefin
 
 /** Read and delivered marks only ever move forward, and never past what exists. */
 export async function markVisitorSeen(visitorId: number, seq: number, read: boolean) {
-  const conv = await prisma.conversation.findFirst({ where: { visitorId }, orderBy: { id: "desc" } });
+  const conv = await prisma.conversation.findFirst({ where: { visitorId }, orderBy: LATEST });
   if (!conv) return;
   const to = Math.min(seq, conv.lastSeq);
   const moved = await prisma.$executeRaw`
@@ -316,7 +321,7 @@ export async function deleteConversations(db: Db, where: Prisma.ConversationWher
 export async function eraseVisitor(visitor: Visitor) {
   const uids = (await prisma.conversation.findMany({ where: { visitorId: visitor.id }, select: { uid: true } })).map((c) => c.uid);
   await prisma.$transaction(async (db) => {
-    await db.$queryRaw`SELECT "id" FROM "visitors" WHERE "id" = ${visitor.id} FOR UPDATE`;
+    await db.$queryRaw`SELECT "id" FROM "visitors" WHERE "id" = ${visitor.id} FOR NO KEY UPDATE`;
     await deleteConversations(db, { visitorId: visitor.id });
     await db.visitor.deleteMany({ where: { id: visitor.id } });
   });

@@ -7,7 +7,7 @@ import { normalizeDomain } from "@/lib/domains";
 import { aiConfigured } from "@/lib/env";
 import { officeHoursSchema, readOfficeHours, readWidgetConfig, widgetConfigSchema } from "@/lib/settings";
 import { availability } from "@/lib/presence";
-import { toCompanyVisitors } from "@/lib/realtime";
+import { dropVisitors, toCompanyVisitors } from "@/lib/realtime";
 
 const dto = (c: Company) => ({
   name: c.name,
@@ -45,6 +45,8 @@ export const PATCH = agentRoute(async ({ companyId, req }) => {
     where: { id: companyId },
     data: { ...rest, ...(domains ? { allowedDomains: [...new Set(domains)] } : {}), ...(rotateKey ? { apiKey: randomUUID() } : {}) },
   });
+  // Open chats must prove again that their site is still allowed.
+  if (domains) dropVisitors(companyId);
   if (rest.officeHours) toCompanyVisitors(companyId, "availability", await availability(company));
   return dto(company);
 }, "ADMIN");

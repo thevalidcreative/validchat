@@ -210,7 +210,11 @@ export class ChatClient {
 
   private receive({ conversation, message }: { conversation: VisitorConversationDto; message?: MessageDto }) {
     const current = this.state.conversation;
-    if (current && current.id !== conversation.id) this.set({ messages: [], more: false });
+    if (current && current.id !== conversation.id) {
+      // News about an older chat only matters here if someone wrote in it.
+      if (message) void this.sync();
+      return;
+    }
     const last = this.state.messages.at(-1)?.seq ?? 0;
     // Messages are numbered without gaps, so a jump means one was missed.
     const missed = message && message.seq > last + 1;

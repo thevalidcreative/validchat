@@ -13,4 +13,4 @@ export function contrast(a: string, b: string): number {
 }
 
 /** Black or white, whichever is easier to read on the given colour. */
-export const readableOn = (hex: string) => (contrast(hex, "#ffffff") >= contrast(hex, "#101c18") ? "#ffffff" : "#101c18");
+export const readableOn = (hex: string) => (contrast(hex, "#ffffff") >= contrast(hex, "#000000") ? "#ffffff" : "#000000");
