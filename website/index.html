@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ValidChat: live chat you host yourself</title>
+<meta name="description" content="Live chat for small business websites. Paste one line of code, answer visitors from a shared inbox, and keep the messages in your own database.">
+<link rel="canonical" href="https://validchat.thevalidcreative.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://validchat.thevalidcreative.com/">
+<meta property="og:title" content="ValidChat: live chat you host yourself">
+<meta property="og:description" content="Live chat for small business websites. Paste one line of code, answer visitors from a shared inbox, and keep the messages in your own database.">
+<meta property="og:image" content="https://validchat.thevalidcreative.com/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f5c4a">
+<link rel="icon" href="/icon.svg">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/theme.js"></script>
+<script type="module" src="/site.js"></script>
+<script type="module" src="/demo.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="top"><div class="awning" aria-hidden="true"></div>
+<header class="wrap bar">
+<a class="name" href="/"><img src="/icon.svg" alt="" width="32" height="32">ValidChat</a>
+<nav aria-label="Main"><a class="opt" href="#get">Set it up</a><a class="opt" href="https://www.thevalidcreative.com/projects/validchat">Case study</a><a href="https://github.com/thevalidcreative/validchat">GitHub</a><button type="button" data-theme-button hidden aria-label="Use dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/></svg></button></nav>
+</header>
+<div class="wrap hero">
+<div><h1>Someone’s at the counter. Say hello.</h1><p class="lead">ValidChat puts a chat window on your website and every question in one shared inbox. You host it, so there’s no fee per seat or per chat.</p><p class="acts"><a class="btn" href="#get">Set it up</a><a class="btn line" href="https://github.com/thevalidcreative/validchat">Source code</a></p></div>
+<section class="demo" aria-label="Try it">
+<div class="panes">
+  <section class="pane visitor" aria-label="What the visitor sees">
+    <header><strong>Fern &amp; Fold</strong><span id="link-state">Online</span></header>
+    <ol id="visitor-log" aria-live="polite"></ol>
+    <form data-from="visitor"><label class="sr" for="v">Write as the visitor</label><input id="v" placeholder="Write as the visitor" autocomplete="off" maxlength="160"><button class="main">Send</button></form>
+  </section>
+  <section class="pane team" aria-label="What your team sees">
+    <header><strong>Shared inbox</strong><span>Robin</span></header>
+    <ol id="team-log" aria-live="polite"></ol>
+    <form data-from="team"><label class="sr" for="t">Write as the team</label><input id="t" placeholder="Reply as the team" autocomplete="off" maxlength="160"><button class="main">Send</button></form>
+  </section>
+</div>
+<div class="wire"><button type="button" id="wire" aria-pressed="false">Cut the visitor’s connection</button><p id="wire-note" role="status">Messages arrive as they’re sent.</p></div>
+<p class="note">A demo inside this page. Nothing is sent anywhere.</p>
+</section>
+</div>
+</div>
+<main id="main">
+<section><div class="wrap show side"><div><h2>One inbox for the whole team</h2><p>Assign a chat, tag it, or leave a private note for a colleague. You can see what page the visitor is on and whether they’ve read your reply.</p></div><figure class="shot"><img class="on-light" src="/img/inbox.webp" width="1800" height="1125" alt="The shared inbox: a list of chats, an open conversation with a private note, and the visitor’s details." loading="lazy" decoding="async"><img class="on-dark" src="/img/inbox-dark.webp" width="1800" height="1125" alt="The shared inbox: a list of chats, an open conversation with a private note, and the visitor’s details." loading="lazy" decoding="async"><figcaption>The real app, with an invented shop.</figcaption></figure></div></section><section class="sunk"><div class="wrap"><div class="groups"><section class="group"><h2>For the people asking</h2><dl><div><dt>Light on your page</dt><dd>The button adds about 3 KB. The chat window loads only when someone opens it.</dd></div><div><dt>In their language</dt><dd>English, Spanish, French, German or Portuguese, picked from the browser.</dd></div><div><dt>Help at any hour</dt><dd>Your help articles can be searched inside the chat.</dd></div></dl></section><section class="group"><h2>For your team</h2><dl><div><dt>Saved replies</dt><dd>Type <code>/</code> and a shortcut. Names are filled in for you.</dd></div><div><dt>Office hours</dt><dd>When you’re closed, the chat says so and asks for an email address.</dd></div><div><dt>Missed nothing</dt><dd>Get notified on the desktop, and by email about chats nobody answered.</dd></div></dl></section><section class="group"><h2>For the owner</h2><dl><div><dt>Your database</dt><dd>Messages stay in your own PostgreSQL. Export them as CSV or JSON.</dd></div><div><dt>Privacy built in</dt><dd>Ask for consent, erase a visitor, and delete old chats automatically.</dd></div><div><dt>AI only if you want it</dt><dd>It can draft a reply from your help articles. A person always sends it, and it’s off by default.</dd></div></dl></section></div></div></section><section><div class="wrap show side flip"><div><h2>Make it look like your shop</h2><p>Choose the colour, language, greeting and corner of the page, and watch the preview change. Then copy one line into your site.</p></div><figure class="shot"><img src="/img/widget-editor.webp" width="1800" height="1125" alt="The widget editor with colour, language and greeting settings beside a live preview of the chat window." loading="lazy" decoding="async"></figure></div></section><section class="sunk"><div class="wrap show side"><div><h2>Know how you’re doing</h2><p>See how many chats you get, how fast the first reply goes out, how many went unanswered, and what visitors thought.</p></div><figure class="shot"><img class="on-light" src="/img/reports.webp" width="1800" height="1125" alt="Reports showing chats per day, typical first reply, unanswered chats and ratings." loading="lazy" decoding="async"><img class="on-dark" src="/img/reports-dark.webp" width="1800" height="1125" alt="Reports showing chats per day, typical first reply, unanswered chats and ratings." loading="lazy" decoding="async"></figure></div></section>
+<section id="get"><div class="wrap get"><div><h2>Set it up</h2><ol><li><h3>Start it with Docker</h3><p>The database is included. Open <code>localhost:3000</code> and create an account.</p><div class="code"><pre class="term"><code>git clone https://github.com/thevalidcreative/validchat.git
+cd validchat
+echo &quot;APP_SECRET=$(openssl rand -hex 32)&quot; &gt; .env
+docker compose up --build</code></pre><button type="button" data-copy hidden>Copy</button></div></li><li><h3>List your website</h3><p>The chat opens only on the sites you name.</p></li><li><h3>Paste one line before <code>&lt;/body&gt;</code></h3><p>Your dashboard shows yours. It looks like this.</p><div class="code"><pre class="term"><code>&lt;script async src=&quot;https://chat.example.com/widget.js&quot; data-key=&quot;YOUR-KEY&quot;&gt;&lt;/script&gt;</code></pre><button type="button" data-copy hidden>Copy</button></div></li></ol></div><div><h2>Before you start</h2><div class="status small"><p><strong>There’s no hosted version to sign up for.</strong> You run ValidChat on a host that keeps a server running, such as Railway, Render, Fly.io or your own machine. The <a href="https://github.com/thevalidcreative/validchat#host-it">guide</a> covers it.</p><p>ValidChat is free and open source under the MIT licence.</p></div><h3 class="lh">What it doesn’t do</h3><ul class="limits small"><li>There’s no phone app. The inbox works in a phone’s browser.</li><li>It doesn’t bring in email, WhatsApp or social messages.</li><li>No bot answers on its own.</li><li>Visitors can’t yet reply from the email they receive.</li></ul></div></div></section>
+</main>
+<footer><div class="wrap"><div><p><strong>ValidChat</strong> is made by <a href="https://www.thevalidcreative.com">The Valid Creative</a>.</p></div><nav aria-label="More projects"><ul><li><a href="https://www.thevalidcreative.com/projects/validflow">ValidFlow</a></li><li><a href="https://www.thevalidcreative.com/projects/validstart">ValidStart</a></li><li><a href="https://www.thevalidcreative.com/projects/validcheck">ValidCheck</a></li><li><a href="https://www.thevalidcreative.com/projects/validtrend">ValidTrend</a></li><li><a href="https://www.thevalidcreative.com/projects/validprompt">ValidPrompt</a></li><li><a href="https://www.thevalidcreative.com/projects/valid-social">Valid Social</a></li></ul></nav></div></footer>
+</body>
+</html>
