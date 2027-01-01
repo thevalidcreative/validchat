@@ -160,14 +160,29 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("no page scrolls sideways on a small phone", async ({ browser, store }) => {
-  const page = await dashboard(browser, store.owner.cookie, { viewport: { width: 320, height: 640 } });
+test("nothing runs off the edge of a small phone", async ({ browser, page, site, store }) => {
+  const chat = await openChat(page, site);
+  await write(chat, "A long first message that has to be cut short in the list, with averylongwordthatcannotbreakanywhere".repeat(2));
+  await expect(chat.getByText("Sent")).toBeVisible();
+  const phone = await dashboard(browser, store.owner.cookie, { viewport: { width: 320, height: 640 } });
+  const check = async (name: string) => {
+    await expect(phone.getByText("Loading", { exact: true })).toHaveCount(0);
+    await phone.waitForTimeout(200);
+    const outside = await phone.evaluate(() => {
+      const scrolls = (e: Element | null): boolean => !!e && (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth && e.tagName !== "MAIN" ? true : scrolls(e.parentElement));
+      return [...document.querySelectorAll("main *, nav *, header *")]
+        .filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position !== "absolute" && !scrolls(e.parentElement) && !e.closest("iframe, svg"))
+        .map((e) => `${e.tagName} ${e.className} ${e.textContent?.slice(0, 30)}`);
+    });
+    expect.soft(outside, name).toEqual([]);
+  };
   for (const path of ["/", "/login", "/dashboard/inbox", "/dashboard/replies", "/dashboard/articles", "/dashboard/reports", "/dashboard/widget", "/dashboard/team", "/dashboard/settings", "/dashboard/profile"]) {
-    await page.goto(path);
-    await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
-    await page.waitForTimeout(200);
-    const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector("main")?.scrollWidth ?? 0));
-    expect.soft(wide, path).toBeLessThanOrEqual(320);
+    await phone.goto(path);
+    await check(path);
   }
-  await page.context().close();
+  await phone.goto("/dashboard/inbox");
+  await phone.getByRole("link", { name: /A long first message/ }).click();
+  await expect(phone.getByLabel("Write a reply")).toBeVisible();
+  await check("conversation");
+  await phone.context().close();
 });
