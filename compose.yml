@@ -1,0 +1,25 @@
+# ValidChat and its database on one machine:
+#   APP_SECRET=$(openssl rand -hex 32) docker compose up --build
+# Keep the same APP_SECRET between starts, for example in a .env file next to this one.
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: validchat, POSTGRES_DB: validchat }
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck: { test: pg_isready -d validchat, interval: 5s, retries: 10 }
+  app:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://postgres:validchat@db:5432/validchat
+      DIRECT_URL: postgresql://postgres:validchat@db:5432/validchat
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET to 32 or more random characters}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      SIGNUP_MODE: ${SIGNUP_MODE:-first}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+volumes:
+  data:
