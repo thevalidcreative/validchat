@@ -71,7 +71,7 @@ ValidChat is **one Node.js process that keeps running**: it serves the site, hol
 
 **Upgrading from the first version:** `npm run db:deploy` keeps your existing companies, agents, conversations and messages. Back up first, as with any upgrade. `JWT_SECRET` and `WS_JWT_SECRET` still work in place of `APP_SECRET`, but must be 32 characters or longer.
 
-**Locked out with no email set up?** An admin can make a reset link under **Team**. If nobody can log in, run `npm run reset-password -- you@example.com` on the server.
+**Locked out with no email set up?** An admin can make a reset link under **Team**. If nobody can log in, run `npm run reset-password -- you@example.com` on the server, after a build. It prints a new password.
 
 ## Put it on a website
 

@@ -20,7 +20,7 @@
     "db:format": "prisma format",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "reset-password": "node --env-file-if-exists=.env --import tsx scripts/reset-password.ts",
+    "reset-password": "node dist/reset-password.js",
     "postinstall": "prisma generate"
   },
   "prisma": {
