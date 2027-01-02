@@ -116,3 +116,13 @@ Messages are saved over normal HTTP requests and numbered in order within a conv
 ## Licence
 
 [MIT](LICENSE)
+
+## Author
+
+Made by The Valid Creative.
+
+- This project: [validchat.thevalidcreative.com](https://validchat.thevalidcreative.com)
+- Portfolio: [thevalidcreative.com](https://www.thevalidcreative.com)
+- GitHub: [thevalidcreative](https://github.com/thevalidcreative)
+- LinkedIn: [thevalidcreative](https://www.linkedin.com/in/thevalidcreative)
+- X: [yovalidcreative](https://x.com/yovalidcreative)
